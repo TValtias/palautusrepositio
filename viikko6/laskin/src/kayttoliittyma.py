@@ -62,14 +62,13 @@ class Kayttoliittyma:
         except Exception:
             pass
 
-        if komento == Komento.SUMMA:
-            self._sovelluslogiikka.plus(arvo)
-        elif komento == Komento.EROTUS:
-            self._sovelluslogiikka.miinus(arvo)
-        elif komento == Komento.NOLLAUS:
-            self._sovelluslogiikka.nollaa()
-        elif komento == Komento.KUMOA:
-            pass
+        komennot = {
+            Komento.SUMMA: lambda: self._sovelluslogiikka.plus(arvo),
+            Komento.EROTUS: lambda: self._sovelluslogiikka.miinus(arvo),
+            Komento.NOLLAUS: self._sovelluslogiikka.nollaa,
+            Komento.KUMOA: lambda: None,
+        }
+        komennot[komento]()
 
         self._kumoa_painike["state"] = constants.NORMAL
 
