@@ -9,10 +9,25 @@ class Komento(Enum):
     KUMOA = 4
 
 
+class LaskimenKomento:
+    def __init__(self, sovelluslogiikka, toiminto):
+        self._sovelluslogiikka = sovelluslogiikka
+        self._toiminto = toiminto
+        self._arvo_ennen_suoritusta = None
+
+    def suorita(self):
+        self._arvo_ennen_suoritusta = self._sovelluslogiikka.arvo()
+        self._toiminto()
+
+    def kumoa(self):
+        self._sovelluslogiikka.aseta_arvo(self._arvo_ennen_suoritusta)
+
+
 class Kayttoliittyma:
     def __init__(self, sovelluslogiikka, root):
         self._sovelluslogiikka = sovelluslogiikka
         self._root = root
+        self._edellinen_komento = None
 
     def kaynnista(self):
         self._arvo_var = StringVar()
@@ -63,10 +78,16 @@ class Kayttoliittyma:
             pass
 
         komennot = {
-            Komento.SUMMA: lambda: self._sovelluslogiikka.plus(arvo),
-            Komento.EROTUS: lambda: self._sovelluslogiikka.miinus(arvo),
-            Komento.NOLLAUS: self._sovelluslogiikka.nollaa,
-            Komento.KUMOA: lambda: None,
+            Komento.SUMMA: lambda: self._suorita_uusi_komento(
+                lambda: self._sovelluslogiikka.plus(arvo)
+            ),
+            Komento.EROTUS: lambda: self._suorita_uusi_komento(
+                lambda: self._sovelluslogiikka.miinus(arvo)
+            ),
+            Komento.NOLLAUS: lambda: self._suorita_uusi_komento(
+                self._sovelluslogiikka.nollaa
+            ),
+            Komento.KUMOA: self._kumoa_edellinen,
         }
         komennot[komento]()
 
@@ -79,3 +100,13 @@ class Kayttoliittyma:
 
         self._syote_kentta.delete(0, constants.END)
         self._arvo_var.set(self._sovelluslogiikka.arvo())
+
+    def _suorita_uusi_komento(self, toiminto):
+        self._edellinen_komento = LaskimenKomento(
+            self._sovelluslogiikka, toiminto
+        )
+        self._edellinen_komento.suorita()
+
+    def _kumoa_edellinen(self):
+        if self._edellinen_komento is not None:
+            self._edellinen_komento.kumoa()
